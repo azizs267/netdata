@@ -63,6 +63,18 @@ func TestIntegration_FullCollection(t *testing.T) {
 			})
 			assert.True(t, ok, name)
 		}
+		schedulers := map[string]float64{}
+		for _, metric := range []string{
+			"schedulers_online", "scheduler_runnable_tasks", "scheduler_runnable_tasks_max",
+			"scheduler_work_queue", "scheduler_active_workers", "scheduler_current_workers",
+		} {
+			value, ok := reader.Value(metric, nil)
+			require.True(t, ok, metric)
+			assert.GreaterOrEqual(t, value, 0.0, metric)
+			schedulers[metric] = value
+		}
+		assert.Positive(t, schedulers["schedulers_online"])
+		assert.LessOrEqual(t, schedulers["scheduler_runnable_tasks_max"], schedulers["scheduler_runnable_tasks"])
 		reader.ForEachByName("wait_tasks", func(labels metrix.LabelView, value float64) {
 			wait, _ := labels.Get("wait_type")
 			category, _ := labels.Get("wait_category")
